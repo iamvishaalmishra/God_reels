@@ -71,7 +71,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva || sudo apt-get install -y ffmpeg fonts-noto-core || true
-          pip install --upgrade edge-tts faster-whisper numpy scipy yt-dlp
+         pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp
 
       - name: Generate & Render Video
         env:
