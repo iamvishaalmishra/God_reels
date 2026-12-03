@@ -67,13 +67,11 @@ jobs:
           python-version: "3.11"
 
       - name: Install Cloud Dependencies
-        if: inputs.runner == 'ubuntu-latest'
+     if: inputs.runner == 'ubuntu-latest'
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-devanagari
-          if [ ! -x /usr/bin/google-chrome ] && [ ! -x /usr/bin/chromium-browser ]; then
-            sudo apt-get install -y chromium-browser || true
-          fi
-          pip install edge-tts faster-whisper numpy scipy yt-dlp
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva || sudo apt-get install -y ffmpeg fonts-noto-core || true
+          pip install --upgrade edge-tts faster-whisper numpy scipy yt-dlp
 
       - name: Generate & Render Video
         env:
