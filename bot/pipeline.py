@@ -37,7 +37,14 @@ class JobConfig:
 
 
 def _run(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, cwd=str(cwd) if cwd else None, check=check, text=True, capture_output=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(cmd, cwd=str(cwd) if cwd else None, check=False, text=True, capture_output=True, encoding="utf-8", errors="replace")
+    if check and res.returncode != 0:
+        if res.stdout:
+            print(f"[STDOUT] {res.stdout}", file=sys.stderr, flush=True)
+        if res.stderr:
+            print(f"[STDERR] {res.stderr}", file=sys.stderr, flush=True)
+        raise subprocess.CalledProcessError(res.returncode, cmd, output=res.stdout, stderr=res.stderr)
+    return res
 
 
 def _split_lines(text: str) -> list[dict]:
@@ -192,6 +199,54 @@ def _synthesize_voicestudio(proj: Path, lines: list[dict], profile_id: str) -> N
     _write_env_json(proj, full, sr)
 
 
+def _synthesize_gtts(proj: Path, lines: list[dict]) -> None:
+    """Fallback Hindi TTS via gTTS when edge-tts is blocked on cloud IPs."""
+    from gtts import gTTS
+
+    segs_dir = proj / "data/gtts_segs"
+    segs_dir.mkdir(parents=True, exist_ok=True)
+    sr = 24000
+    chunks = [np.zeros(int(0.30 * sr), dtype=np.int16)]
+    t = 0.30
+    lines_out = []
+
+    for i, ln in enumerate(lines):
+        mp3_path = segs_dir / f"line_{i:02d}.mp3"
+        wav_path = segs_dir / f"line_{i:02d}.wav"
+        gTTS(text=ln["text"], lang="hi", slow=False).save(str(mp3_path))
+        _run(["ffmpeg", "-y", "-v", "error", "-i", str(mp3_path), "-ar", str(sr), "-ac", "1", str(wav_path)])
+        with wave.open(str(wav_path), "rb") as w:
+            pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+        dur = len(pcm) / sr
+        lines_out.append({"i": i, "text": ln["text"], "start": round(t, 3), "end": round(t + dur, 3)})
+        chunks.append(pcm)
+        t += dur
+        gap = 0.18
+        chunks.append(np.zeros(int(gap * sr), dtype=np.int16))
+        t += gap
+
+    full = np.concatenate(chunks)
+    with wave.open(str(proj / "data/narration.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(full.tobytes())
+
+    (proj / "data/lines.json").write_text(
+        json.dumps({"duration": round(t, 3), "voice": "gtts:hi", "speed": 1.0, "lines": lines_out}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    _write_env_json(proj, full, sr)
+
+
+def _synthesize_cloud_tts(proj: Path, lines: list[dict]) -> None:
+    try:
+        _run([sys.executable, str(SCRIPTS_DIR / "voice.py"), str(proj)])
+    except subprocess.CalledProcessError:
+        print("edge-tts failed, falling back to gTTS (hi)...", flush=True)
+        _synthesize_gtts(proj, lines)
+
+
 def _write_env_json(proj: Path, pcm: np.ndarray, sr: int) -> None:
     raw = pcm.astype(np.float32) / 32768.0
     dt = 0.05
@@ -336,9 +391,9 @@ def generate_video(cfg: JobConfig, progress_cb=None) -> tuple[Path, dict]:
             _synthesize_voicestudio(proj, lines, pid)
             _run([sys.executable, str(SCRIPTS_DIR / "words.py"), str(proj)])
         else:
-            voice_note = "⚠️ VoiceStudio (127.0.0.1:3900) band tha, isliye Edge-TTS (hi-IN-MadhurNeural) use kiya gaya."
+            voice_note = "⚠️ VoiceStudio (127.0.0.1:3900) band tha, isliye cloud Hindi TTS use kiya gaya."
             log(voice_note)
-            _run([sys.executable, str(SCRIPTS_DIR / "voice.py"), str(proj)])
+            _synthesize_cloud_tts(proj, lines)
             _run([sys.executable, str(SCRIPTS_DIR / "words.py"), str(proj)])
     elif cfg.voice_mode == "voicestudio":
         if _voicestudio_alive():
@@ -346,13 +401,13 @@ def generate_video(cfg: JobConfig, progress_cb=None) -> tuple[Path, dict]:
             _synthesize_voicestudio(proj, lines, DEFAULT_VS_PROFILE)
             _run([sys.executable, str(SCRIPTS_DIR / "words.py"), str(proj)])
         else:
-            voice_note = "⚠️ VoiceStudio (127.0.0.1:3900) band tha, isliye Edge-TTS (hi-IN-MadhurNeural) use kiya gaya."
+            voice_note = "⚠️ VoiceStudio (127.0.0.1:3900) band tha, isliye cloud Hindi TTS use kiya gaya."
             log(voice_note)
-            _run([sys.executable, str(SCRIPTS_DIR / "voice.py"), str(proj)])
+            _synthesize_cloud_tts(proj, lines)
             _run([sys.executable, str(SCRIPTS_DIR / "words.py"), str(proj)])
     else:
-        log("Generating Hindi voiceover via edge-tts (hi-IN-MadhurNeural)...")
-        _run([sys.executable, str(SCRIPTS_DIR / "voice.py"), str(proj)])
+        log("Generating Hindi voiceover via edge-tts (with gTTS fallback)...")
+        _synthesize_cloud_tts(proj, lines)
         _run([sys.executable, str(SCRIPTS_DIR / "words.py"), str(proj)])
 
     # 4. Build shots & render
