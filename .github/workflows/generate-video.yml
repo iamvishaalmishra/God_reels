@@ -3,75 +3,57 @@ name: Generate Sanatan Video
 on:
   workflow_dispatch:
     inputs:
-      style:
-        description: "Video Design / Style"
+      topic:
+        description: "1. Reel/Short Topic (Hindi / English)"
         required: true
-        default: "story-cast"
+        default: "महादेव को भोलेनाथ क्यों कहा जाता है?"
+        type: string
+      style:
+        description: "2. Style Preset"
+        required: true
+        default: "god-video"
         type: choice
         options:
+          - god-video
+          - maya-tales
           - story-cast
           - movie-cast
-      voice_mode:
-        description: "Voice Source"
-        required: true
-        default: "edge-tts"
-        type: choice
-        options:
-          - edge-tts
-          - voicestudio
-          - clone-link
-          - audio-file
-      music:
-        description: "Background Music"
-        required: true
-        default: "bed"
-        type: choice
-        options:
-          - bed
-          - tension
-          - none
-      voice_or_ref_link:
-        description: "Optional Voice/Reel Reference URL (Instagram / YouTube / Audio)"
+      audio_input:
+        description: "3. Optional Direct Audio (Repo file path e.g. Audio/voice.mp3 OR Audio/Reel URL)"
         required: false
         default: ""
         type: string
-      script_or_topic:
-        description: "Topic or Full Hindi Script"
+      script:
+        description: "4. Optional Hindi/English Script (Used if no audio is provided)"
         required: false
-        default: "महादेव को भोलेनाथ क्यों कहा जाता है?"
+        default: ""
         type: string
-      runner:
-        description: "Where to run (ubuntu-latest for cloud, self-hosted for your PC VoiceStudio)"
-        required: true
-        default: "ubuntu-latest"
-        type: choice
-        options:
-          - ubuntu-latest
-          - self-hosted
 
 jobs:
   render:
-    runs-on: ${{ inputs.runner }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node & Python (Cloud Runner)
-        if: inputs.runner == 'ubuntu-latest'
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - uses: actions/setup-python@v5
-        if: inputs.runner == 'ubuntu-latest'
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install Cloud Dependencies
-        if: inputs.runner == 'ubuntu-latest'
+      - name: Setup Google Chrome for Headless Render
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Install System & Python Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva || sudo apt-get install -y ffmpeg fonts-noto-core || true
-         pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp
+          pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp
 
       - name: Generate & Render Video
         env:
@@ -80,14 +62,15 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python bot/cli_run.py \
+            --topic "${{ inputs.topic }}" \
             --style "${{ inputs.style }}" \
-            --voice-mode "${{ inputs.voice_mode }}" \
-            --music "${{ inputs.music }}" \
-            --ref-url "${{ inputs.voice_or_ref_link }}" \
-            --script "${{ inputs.script_or_topic }}"
+            --audio-input "${{ inputs.audio_input }}" \
+            --script "${{ inputs.script }}"
 
-      - name: Upload Rendered Video
+      - name: Upload Video & Thumbnail Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: sanatan-video
-          path: renders_out/*.mp4
+          name: generated-short-video
+          path: |
+            renders_out/*.mp4
+            renders_out/*.jpg

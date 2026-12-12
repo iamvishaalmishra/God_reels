@@ -256,7 +256,96 @@ def _write_env_json(proj: Path, pcm: np.ndarray, sr: int) -> None:
 
 
 def _build_generic_shots_js(proj: Path, style: str, lines: list[dict]) -> None:
-    """Write a clean animated story-cast or movie-cast src/shots.js driven by script.json lines."""
+    """Write a clean animated shots.js for god-video, maya-tales, story-cast, or movie-cast."""
+    if style == "god-video":
+        shot_blocks = []
+        for i, ln in enumerate(lines):
+            at_expr = "0" if i == 0 else f"cut({i})"
+            label = ln["text"][:30].replace("'", "")
+            mood = "wrath" if i % 4 == 1 else "cosmic"
+            kailash = "true" if i % 4 == 2 else "false"
+            hdr = f"G.chapterTitle('महागाथा', 'अध्याय 01', '', 180);" if i == 0 else f"G.beatHeader('{label}', '#FFD43B');"
+            cta = "G.commentCta('हर हर महादेव', '', 500);" if i == len(lines) - 1 else ""
+            shot_blocks.append(
+                f"    {{ id: 'S{i:02d}', at: {at_expr}, cam: [540, 860], zoom: 0.08, note: 'line {i}',\n"
+                f"      draw(lt, d, t) {{\n"
+                f"        G.cosmicBg(t, {{ mood: '{mood}', kailash: {kailash}, rays: true }});\n"
+                f"        {hdr}\n"
+                f"        K.character(hero, {{ x: 540, y: 1120, s: 1.05, holdR: 'trishul', mouth: mouthOf(t), blink: blinkAt(t), t }});\n"
+                f"        {cta}\n"
+                f"      }} }}"
+            )
+        joined = ",\n".join(shot_blocks)
+        shots_js = f"""// Auto-generated god-video shots
+import {{ L }} from './core/timing.js';
+import * as K from './core/kit.js';
+import * as G from './core/god_kit.js';
+
+function amp(t) {{
+  const e = window.ENV;
+  if (!e || !e.env || !e.env.length) return 0;
+  const idx = Math.min(e.env.length - 1, Math.max(0, Math.floor(t / e.dt)));
+  return e.env[idx];
+}}
+const mouthOf = (t) => (amp(t) > 0.22 ? 'o' : 'smile');
+const blinkAt = (t) => ((t % 3.5) > 3.35 ? 1 : 0);
+
+export function buildShots() {{
+  const hero = {{ skin: '#D6EAF8', hair: 'jata', crescent: true, forehead: 'tripundra', snake: true, outfit: 'tiger', aura: 'rgba(214,234,248,0.42)', cloud: true }};
+  const cut = (i) => Math.max(0, L(i) - 0.06);
+  const cues = [{{ t: 0.08, type: 'sparkle', gain: 0.75, dur: 0.45 }}];
+  const shots = [
+{joined}
+  ];
+  return {{ shots, cues }};
+}}
+"""
+        (proj / "src/shots.js").write_text(shots_js, encoding="utf-8")
+        return
+
+    if style == "maya-tales":
+        shot_blocks = []
+        for i, ln in enumerate(lines):
+            at_expr = "0" if i == 0 else f"cut({i})"
+            label = ln["text"][:28].replace("'", "")
+            stage = "M.templeStage(t, { mood: 'palace', pillars: true, rays: true });" if i % 2 == 0 else "M.ashramStage(t);"
+            plaque = f"M.titlePlaque('SANATAN TALES', '{label}', 460);" if i == 0 else ""
+            shot_blocks.append(
+                f"    {{ id: 'S{i:02d}', at: {at_expr}, cam: [540, 860], zoom: 0.05, note: 'line {i}',\n"
+                f"      draw(lt, d, t) {{\n"
+                f"        {stage}\n"
+                f"        {plaque}\n"
+                f"        K.character(hero, {{ x: 540, y: 1455, s: 0.96, holdR: 'trishul', mouth: mouthOf(t), blink: blinkAt(t), t }});\n"
+                f"      }} }}"
+            )
+        joined = ",\n".join(shot_blocks)
+        shots_js = f"""// Auto-generated maya-tales shots
+import {{ L }} from './core/timing.js';
+import * as K from './core/kit.js';
+import * as M from './core/maya_kit.js';
+
+function amp(t) {{
+  const e = window.ENV;
+  if (!e || !e.env || !e.env.length) return 0;
+  const idx = Math.min(e.env.length - 1, Math.max(0, Math.floor(t / e.dt)));
+  return e.env[idx];
+}}
+const mouthOf = (t) => (amp(t) > 0.22 ? 'o' : 'smile');
+const blinkAt = (t) => ((t % 3.5) > 3.35 ? 1 : 0);
+
+export function buildShots() {{
+  const hero = {{ skin: '#D6EAF8', hair: 'jata', crescent: true, forehead: 'tripundra', neck: 'rudraksha', snake: true, outfit: 'dhoti', bodyCol: '#D35400', sashCol: '#F39C12', aura: 'rgba(214,234,248,0.35)' }};
+  const cut = (i) => Math.max(0, L(i) - 0.06);
+  const cues = [{{ t: 0.08, type: 'sparkle', gain: 0.75, dur: 0.45 }}];
+  const shots = [
+{joined}
+  ];
+  return {{ shots, cues }};
+}}
+"""
+        (proj / "src/shots.js").write_text(shots_js, encoding="utf-8")
+        return
+
     is_movie = style == "movie-cast"
     cx, cy = (960, 790) if is_movie else (540, 1170)
     cam_x, cam_y = (960, 540) if is_movie else (540, 850)
@@ -316,7 +405,7 @@ def generate_video(cfg: JobConfig, progress_cb=None) -> tuple[Path, dict]:
             progress_cb(msg)
         print(msg, flush=True)
 
-    style = cfg.style if cfg.style in ("story-cast", "movie-cast") else "story-cast"
+    style = cfg.style if cfg.style in ("god-video", "maya-tales", "story-cast", "movie-cast") else "god-video"
     style_ex = STYLES_DIR / style / "example"
     if not style_ex.exists():
         raise RuntimeError(f"Style template not found: {style_ex}")

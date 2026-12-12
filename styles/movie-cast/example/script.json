@@ -1,0 +1,60 @@
+{
+  "title": "शिव जी का गला नीला क्यों है? समुद्र मंथन का सच!",
+  "voice": "hm_omega",
+  "speed": 1.12,
+  "lead": 0.25,
+  "outro": 0.8,
+  "gap": 0.12,
+  "music": "tension",
+  "cast": {
+    "shiva": {
+      "skin": "#B8DCF2",
+      "hair": "jata",
+      "crescent": true,
+      "forehead": "tripundra",
+      "neck": "rudraksha",
+      "snake": true,
+      "throatGlow": "#00B4D8",
+      "outfit": "tiger",
+      "aura": "rgba(100,223,223,0.45)"
+    },
+    "deva": {
+      "skin": "#F5CBA7",
+      "hair": "crown",
+      "forehead": "tilak",
+      "neck": "garland",
+      "outfit": "royal",
+      "bodyCol": "#F4D03F"
+    },
+    "asura": {
+      "skin": "#9B72AA",
+      "hair": "horns",
+      "forehead": "none",
+      "outfit": "armor",
+      "bodyCol": "#6C3483"
+    }
+  },
+  "sources": [
+    "Bhagavata Purana (Canto 8, Chapters 6–7) & Vishnu Purana (Book 1, Chapter 9): During Samudra Manthan, the deadly Halahal poison emerged before Amrit; Lord Shiva drank it and held it in his throat to save creation, turning his throat blue (Neelkanth)."
+  ],
+  "lines": [
+    { "text": "शिव जी का गला नीला क्यों है?" },
+    { "text": "क्योंकि दुनिया को बचाने के लिए" },
+    { "text": "उन्होंने सबसे खतरनाक ज़हर पी लिया था।" },
+    { "text": "बात समुद्र मंथन की है," },
+    { "text": "जब देवताओं और असुरों ने मिलकर" },
+    { "text": "अमृत के लिए समुद्र को मथा।" },
+    { "text": "मगर अमृत से पहले ही" },
+    { "text": "समुद्र से निकला हलाहल ज़हर।" },
+    { "text": "इसकी एक बूंद से" },
+    { "text": "पूरी सृष्टि खत्म हो सकती थी।" },
+    { "text": "सब डरकर भागने लगे," },
+    { "text": "और शिव जी के पास पहुंचे।" },
+    { "text": "तब शिव जी ने सारा ज़हर" },
+    { "text": "अपने हाथों में लेकर पी लिया।" },
+    { "text": "मगर उसे नीचे नहीं जाने दिया," },
+    { "text": "और गले में ही रोक लिया।" },
+    { "text": "ज़हर से उनका गला नीला पड़ गया," },
+    { "text": "और वो नीलकंठ कहलाए।", "gap": 0.2 }
+  ]
+}

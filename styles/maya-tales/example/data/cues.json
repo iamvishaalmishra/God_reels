@@ -1,0 +1,41 @@
+{
+ "duration": 59.854,
+ "cues": [
+  {
+   "t": 0.08,
+   "type": "sparkle",
+   "gain": 0.75,
+   "dur": 0.45
+  },
+  {
+   "t": 10.41,
+   "type": "whoosh",
+   "gain": 0.75,
+   "dur": 0.35
+  },
+  {
+   "t": 25.353,
+   "type": "sparkle",
+   "gain": 0.8,
+   "dur": 0.45
+  },
+  {
+   "t": 33.943,
+   "type": "thud",
+   "gain": 0.85,
+   "dur": 0.4
+  },
+  {
+   "t": 48.413,
+   "type": "sparkle",
+   "gain": 0.85,
+   "dur": 0.5
+  },
+  {
+   "t": 53.062,
+   "type": "pop",
+   "gain": 0.9,
+   "dur": 0.25
+  }
+ ]
+}

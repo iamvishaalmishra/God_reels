@@ -38,6 +38,13 @@ function drawProp(type, x, y, t = 0) {
     ctx.fillStyle = '#F1C40F'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(0, 12, 36, 0, TAU); ctx.fill(); ctx.stroke();
     rr(-18, -34, 36, 18, 6); ctx.fill(); ctx.stroke();
+  } else if (type === 'flute') {
+    ctx.save();
+    ctx.rotate(-0.35);
+    ctx.fillStyle = '#E69F38'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    rr(-16, -95, 16, 190, 7); ctx.fill(); ctx.stroke();
+    for (let k = -55; k <= 55; k += 22) circle(-8, k, 3, INK);
+    ctx.restore();
   } else if (type === 'mace') {
     // Ornate golden Gada resting on right shoulder, tilted slightly outward
     ctx.save();
@@ -150,11 +157,17 @@ export function character(spec = {}, pose = {}) {
     ctx.beginPath(); ctx.arc(0, -340, 190, 0, TAU); ctx.fill();
   }
 
-  if (hair === 'jata') {
-    ctx.fillStyle = '#241B18'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  if (hair === 'jata' || hair === 'krishna') {
+    ctx.fillStyle = hair === 'krishna' ? '#162844' : '#241B18';
+    ctx.strokeStyle = INK; ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(-70, -340); ctx.quadraticCurveTo(-110, -230, -82, -160);
-    ctx.lineTo(82, -160); ctx.quadraticCurveTo(110, -230, 70, -340); ctx.closePath();
+    ctx.moveTo(-74, -345);
+    ctx.quadraticCurveTo(-114, -270, -90, -210);
+    ctx.quadraticCurveTo(-76, -185, -52, -195);
+    ctx.lineTo(52, -195);
+    ctx.quadraticCurveTo(76, -185, 90, -210);
+    ctx.quadraticCurveTo(114, -270, 74, -345);
+    ctx.closePath();
     ctx.fill(); ctx.stroke();
   }
 
@@ -169,7 +182,7 @@ export function character(spec = {}, pose = {}) {
 
   drawArm(-68, -220, armL[0], armL[1], 75, 70, skin, holdL, t);
 
-  ctx.fillStyle = outfit === 'tiger' ? skin : bodyCol;
+  ctx.fillStyle = (outfit === 'tiger' || outfit === 'pitambar') ? skin : bodyCol;
   ctx.strokeStyle = INK; ctx.lineWidth = 7;
   rr(-66, -245, 132, 165, 36); ctx.fill(); ctx.stroke();
 
@@ -180,6 +193,20 @@ export function character(spec = {}, pose = {}) {
     [[-40, -135, -18, -118], [15, -130, 42, -112], [-25, -95, 10, -82]].forEach(([x1, y1, x2, y2]) => {
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     });
+  } else if (outfit === 'pitambar') {
+    // Golden-yellow Pitambar dhoti + coral-red waist sash + Uttariya drape
+    ctx.fillStyle = '#F7C948'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    rr(-68, -142, 136, 92, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#E05A47'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    rr(-70, -152, 140, 26, 12); ctx.fill(); ctx.stroke();
+    // Uttariya golden sash across left shoulder
+    ctx.fillStyle = '#F7C948'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-60, -242); ctx.lineTo(-28, -242); ctx.lineTo(58, -148); ctx.lineTo(28, -148); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Golden armbands
+    ctx.fillStyle = '#F1C40F'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    rr(-78, -214, 18, 12, 5); ctx.fill(); ctx.stroke();
+    rr(60, -214, 18, 12, 5); ctx.fill(); ctx.stroke();
   } else if (outfit === 'royal') {
     ctx.fillStyle = '#F1C40F'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
     rr(-66, -145, 132, 80, 14); ctx.fill(); ctx.stroke();
@@ -209,6 +236,16 @@ export function character(spec = {}, pose = {}) {
       circle(i * 11, -242 + (9 - i * i) * 2.2, 6, '#7E5109');
       ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
     }
+  } else if (neck === 'vaijayanti') {
+    // Golden pearl necklace + long Vaijayanti garland
+    for (let i = -4; i <= 4; i++) {
+      circle(i * 10, -238 + (16 - i * i) * 1.4, 5.5, '#FFD43B');
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    ctx.strokeStyle = INK; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(0, -238, 44, 0.25, Math.PI - 0.25); ctx.stroke();
+    ctx.strokeStyle = '#FFD43B'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, -238, 44, 0.25, Math.PI - 0.25); ctx.stroke();
   } else if (neck === 'garland') {
     ctx.strokeStyle = '#F1C40F'; ctx.lineWidth = 12;
     ctx.beginPath(); ctx.arc(0, -245, 42, 0.2, Math.PI - 0.2); ctx.stroke();
@@ -230,6 +267,15 @@ export function character(spec = {}, pose = {}) {
       ctx.beginPath(); ctx.moveTo(-26, yy); ctx.lineTo(26, yy); ctx.stroke();
     });
     circle(0, -372, 6, '#D62839');
+  } else if (forehead === 'vaishnava') {
+    // Classic Vaishnava U-shaped white Tilak + red center dot
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, -394); ctx.lineTo(-10, -366);
+    ctx.quadraticCurveTo(0, -356, 10, -366);
+    ctx.lineTo(10, -394);
+    ctx.stroke();
+    circle(0, -375, 4.5, '#E53935');
   } else if (forehead === 'tilak') {
     ctx.fillStyle = '#D62839';
     rr(-4, -390, 8, 28, 3); ctx.fill();
@@ -271,6 +317,39 @@ export function character(spec = {}, pose = {}) {
       ctx.beginPath(); ctx.arc(24, -426, 16, 0.6, Math.PI * 1.65); ctx.arc(17, -428, 13, Math.PI * 1.65, 0.6, true); ctx.closePath();
       ctx.fill(); ctx.stroke();
     }
+  } else if (hair === 'krishna') {
+    // Golden Kundal earrings
+    [-74, 74].forEach((ex) => {
+      circle(ex, -330, 12, '#F1C40F');
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+      circle(ex, -330, 4, '#E74C3C');
+    });
+    // Wavy dark-navy curly hair + top bun + golden mukut band + Morpankh
+    ctx.fillStyle = '#162844'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(-6, -424, 34, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-76, -338);
+    ctx.quadraticCurveTo(-86, -412, 0, -418);
+    ctx.quadraticCurveTo(86, -412, 76, -338);
+    ctx.quadraticCurveTo(54, -378, 0, -384);
+    ctx.quadraticCurveTo(-54, -378, -76, -338);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Golden mukut headband
+    ctx.fillStyle = '#F1C40F'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    rr(-54, -408, 108, 22, 10); ctx.fill(); ctx.stroke();
+    circle(0, -397, 8, '#E74C3C');
+    // Morpankh (peacock feather) tucked on left
+    ctx.save();
+    ctx.translate(-32, -416);
+    ctx.rotate(-0.48);
+    ctx.strokeStyle = '#1E8449'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-10, -45, -16, -84); ctx.stroke();
+    ell(-16, -88, 20, 28, '#2ECC71', -0.1);
+    ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.stroke();
+    ell(-16, -88, 12, 18, '#1F618D', -0.1);
+    circle(-16, -88, 6, '#F1C40F');
+    ctx.restore();
   } else if (hair === 'crown') {
     ctx.fillStyle = '#F1C40F'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
     ctx.beginPath();

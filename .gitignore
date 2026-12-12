@@ -1,0 +1,11 @@
+node_modules/
+renders/
+renders_out/
+review/
+bot-jobs/
+__pycache__/
+*.pyc
+styles/*/references/*.mp4
+styles/*/references/*.webm
+styles/*/references/*.m4a
+Audio/*.mp4
