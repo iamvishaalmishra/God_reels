@@ -31,8 +31,13 @@ def main() -> None:
 
     if audio_in:
         if audio_in.startswith(("http://", "https://")):
-            voice_mode = "clone-link"
             ref_url = audio_in
+            low = audio_in.lower()
+            # Google Drive / direct audio files -> use user's audio directly; Insta/YT -> transcribe & re-voice copyright-free
+            if "drive.google.com" in low or low.endswith((".mp3", ".wav", ".m4a", ".ogg", ".aac")):
+                voice_mode = "audio-file"
+            else:
+                voice_mode = "clone-link"
         else:
             p = Path(audio_in)
             if not p.exists():
@@ -42,13 +47,16 @@ def main() -> None:
             voice_mode = "audio-file"
             audio_path = str(p)
 
+    # IMPORTANT: Only pass script_or_topic as explicit script if user provided script OR no audio link was given
+    effective_script = script_in if script_in else ("" if audio_in else topic_in)
+
     cfg = JobConfig(
         style=args.style,
         voice_mode=voice_mode,
         music=args.music,
         reference_url=ref_url,
         audio_path=audio_path,
-        script_or_topic=script_in or topic_in,
+        script_or_topic=effective_script,
     )
     mp4, meta = generate_video(cfg)
     print(f"RENDERED: {mp4}")
@@ -58,7 +66,6 @@ def main() -> None:
     final_copy = out_dir / mp4.name
     final_copy.write_bytes(mp4.read_bytes())
 
-    # Extract a crisp cover thumbnail from t=2.5s
     thumb = out_dir / f"{mp4.stem}_thumb.jpg"
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-ss", "2.5", "-i", str(final_copy), "-frames:v", "1", "-q:v", "2", str(thumb)],

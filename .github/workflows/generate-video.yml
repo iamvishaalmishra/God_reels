@@ -19,7 +19,7 @@ on:
           - story-cast
           - movie-cast
       audio_input:
-        description: "3. Optional Direct Audio (Repo file path e.g. Audio/voice.mp3 OR Audio/Reel URL)"
+        description: "3. Optional Direct Audio (Google Drive link / Insta-YT Reel link / Repo path)"
         required: false
         default: ""
         type: string
@@ -28,6 +28,9 @@ on:
         required: false
         default: ""
         type: string
+
+permissions:
+  contents: write
 
 jobs:
   render:
@@ -53,7 +56,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva || sudo apt-get install -y ffmpeg fonts-noto-core || true
-          pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp
+          pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp gdown
 
       - name: Generate & Render Video
         env:
@@ -74,3 +77,15 @@ jobs:
           path: |
             renders_out/*.mp4
             renders_out/*.jpg
+
+      - name: Publish 1-Tap Direct Download Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-video
+          name: Latest Generated Video
+          body: "1-Tap direct download for phone (MP4 + Thumbnail) from run #${{ github.run_number }}."
+          files: |
+            renders_out/*.mp4
+            renders_out/*.jpg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
