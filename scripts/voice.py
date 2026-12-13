@@ -42,10 +42,16 @@ def ensure_models():
 
 
 def trim(x, thr=0.008):
-    """cut leading/trailing silence so line start/end times are exact"""
+    """cut leading/trailing silence with smooth 15ms fades so cuts never click or chop"""
     idx = np.where(np.abs(x) > thr)[0]
     if not len(idx): return x
-    a = max(0, idx[0] - int(0.01 * SR)); b = min(len(x), idx[-1] + int(0.03 * SR)); return x[a:b]
+    a = max(0, idx[0] - int(0.015 * SR)); b = min(len(x), idx[-1] + int(0.04 * SR))
+    seg = x[a:b].copy()
+    f = min(int(0.015 * SR), len(seg) // 4)
+    if f > 0:
+        seg[:f] *= np.linspace(0.0, 1.0, f)
+        seg[-f:] *= np.linspace(1.0, 0.0, f)
+    return seg
 
 
 def silences(x, thr=0.012, min_len=0.06):
@@ -78,11 +84,11 @@ def main():
         base_pct = int(round((speed - 1.0) * 100))
         base_pitch = int(re.sub(r'[^0-9+-]', '', str(S.get('pitch', '-4Hz'))) or -4)
         EMOTION_PROFILES = {
-            'hook':    (+6, +2),
-            'sad':     (-8, -3),
-            'wrath':   (+5, +1),
-            'mystery': (-2, -2),
-            'cta':     (+3, +1),
+            'hook':    (+5, +1),
+            'sad':     (-6, -2),
+            'wrath':   (+4, +1),
+            'mystery': (-2, -1),
+            'cta':     (+3,  0),
             'calm':    (0,   0),
         }
         def detect_emotion(txt, idx, total):
