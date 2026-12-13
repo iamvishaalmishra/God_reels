@@ -75,17 +75,35 @@ def main():
     voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
     if 'Neural' in voice:
         import asyncio, subprocess, tempfile, edge_tts
-        rate_pct = int(round((speed - 1.0) * 100))
-        rate_str = f'{rate_pct:+d}%'
-        pitch_str = S.get('pitch', '-6Hz')
-        def say(text):
+        base_pct = int(round((speed - 1.0) * 100))
+        base_pitch = int(re.sub(r'[^0-9+-]', '', str(S.get('pitch', '-4Hz'))) or -4)
+        EMOTION_PROFILES = {
+            'hook':    (+6, +2),
+            'sad':     (-8, -3),
+            'wrath':   (+5, +1),
+            'mystery': (-2, -2),
+            'cta':     (+3, +1),
+            'calm':    (0,   0),
+        }
+        def detect_emotion(txt, idx, total):
+            if idx == 0: return 'hook'
+            if idx == total - 1 and any(k in txt for k in ('कमेंट', 'लाइक', 'सब्सक्राइब', 'comment', 'like')): return 'cta'
+            if any(k in txt for k in ('रोने', 'आँसू', 'त्याग', 'दुख', 'मृत्यु', 'शहीद', 'अंतिम', 'विदा')): return 'sad'
+            if any(k in txt for k in ('क्रोध', 'भस्म', 'युद्ध', 'श्राप', 'आतंक', 'भड़क', 'प्रहार', 'संहार', '!')): return 'wrath'
+            if any(k in txt for k in ('रहस्य', 'सच', 'असली', 'अद्भुत', 'चमत्कार', 'जानते')): return 'mystery'
+            return 'calm'
+        def say(text, emotion='calm'):
+            dr, dp = EMOTION_PROFILES.get(emotion, (0, 0))
+            rate_str = f'{base_pct + dr:+d}%'
+            pitch_str = f'{base_pitch + dp:+d}Hz'
             async def _gen(out_mp3):
                 await edge_tts.Communicate(text, voice, rate=rate_str, pitch=pitch_str).save(out_mp3)
             with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as tf: mp3_p = Path(tf.name)
             try:
                 asyncio.run(_gen(str(mp3_p)))
-                raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(mp3_p), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-                return trim(np.frombuffer(raw, dtype=np.float64 if False else np.float32).astype(np.float64))
+                af = 'highpass=f=75,equalizer=f=140:t=q:w=1.2:g=3,equalizer=f=3200:t=q:w=1.5:g=2.5,acompressor=threshold=-18dB:ratio=3:attack=10:release=120'
+                raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(mp3_p), '-af', af, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+                return trim(np.frombuffer(raw, dtype=np.float32).astype(np.float64))
             finally:
                 mp3_p.unlink(missing_ok=True)
     else:
@@ -93,15 +111,18 @@ def main():
         from kokoro_onnx import Kokoro
         k = Kokoro(str(KDIR / 'kokoro-v1.0.onnx'), str(KDIR / 'voices-v1.0.bin'))
         lang = 'hi' if voice.startswith('h') else ('en-gb' if voice.startswith('b') else 'en-us')
-        say = lambda text: trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))
+        detect_emotion = lambda txt, idx, total: 'calm'
+        say = lambda text, emotion='calm': trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))
     # group the lines into whole sentences (a line ending in . ? ! closes one; "break": true forces a close)
     groups, cur = [], []
     for i, ln in enumerate(S['lines']):
         cur.append(i)
-        if re.search(r'[.?!]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
+        if re.search(r'[.?!।]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
     out = [np.zeros(int(S.get('lead', 0.4) * SR))]; t = len(out[0]) / SR; lines = [None] * len(S['lines'])
+    total_lines = len(S['lines'])
     for g in groups:
-        x = say(' '.join(S['lines'][i]['text'] for i in g))
+        emo = S['lines'][g[0]].get('emotion') or detect_emotion(S['lines'][g[0]]['text'], g[0], total_lines)
+        x = say(' '.join(S['lines'][i]['text'] for i in g), emo)
         cuts = [0.0]
         if len(g) > 1:                                    # find each cut inside the sentence
             lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)
