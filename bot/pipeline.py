@@ -369,6 +369,78 @@ def _build_generic_shots_js(proj: Path, style: str, lines: list[dict]) -> None:
     cast_defs = "\n".join(f"  const {k} = {v};" for k, v in _CHAR_SPECS.items())
     prev_chars = ["vishnu"]
 
+    if style == "sanatan-pro":
+        pro_map = {
+            "shiva": ("shiva", "trishul"),
+            "vishnu": ("ram", "bow"),
+            "krishna": ("krishna", "none"),
+            "hanuman": ("hanuman", "gada"),
+            "ram": ("ram", "bow"),
+            "brahma": ("valmiki", "none"),
+            "rishi": ("valmiki", "none"),
+            "asura": ("tarakasur", "gada"),
+            "deva": ("kamdev", "bow_flower"),
+            "devi": ("kamdev", "none"),
+        }
+        shot_blocks = []
+        for i, ln in enumerate(lines):
+            chars, mood, wrath = _detect_scene(ln["text"], prev_chars)
+            prev_chars = chars
+            at_expr = "0" if i == 0 else f"cut({i})"
+            label = ln["text"][:28].replace("'", "")
+            bg_mood = "battlefield" if wrath or mood == "wrath" else ("forest" if mood == "earth" else ("sunrise" if i == len(lines) - 1 else "kailash"))
+            hdr = "G.chapterTitle('महागाथा', 'अध्याय 01', '', 180);" if i == 0 else f"G.beatHeader('{label}', '#FFD43B');"
+            if len(chars) >= 2:
+                c1, p1 = pro_map.get(chars[0], ("shiva", "trishul"))
+                c2, p2 = pro_map.get(chars[1], ("hanuman", "gada"))
+                char_draw = (
+                    f"P.character(P.CAST.{c1}, {{ x: 300, y: 1290, s: 1.12, dir: 1, armL: [-25, 10], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});\n"
+                    f"        P.character(P.CAST.{c2}, {{ x: 780, y: 1290, s: 1.12, dir: -1, armL: [-25, 10], armR: [35, -15], holdR: '{p2}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
+                )
+                if wrath:
+                    char_draw += "\n        P.thirdEyeBeam(300, 885, 780, 980, eo(seg(lt, 0.1, 0.8)), t);"
+            else:
+                c1, p1 = pro_map.get(chars[0], ("shiva", "trishul"))
+                te = "true" if wrath and c1 == "shiva" else "false"
+                char_draw = f"P.character(P.CAST.{c1}, {{ x: 540, y: 1295, s: 1.24, dir: 1, thirdEyeOpen: {te}, armL: [-28, 12], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
+            cta = "G.commentCta('हर हर महादेव 🙏', '', 560);" if i == len(lines) - 1 else ""
+            shot_blocks.append(
+                f"    {{ id: 'S{i:02d}', at: {at_expr}, cam: [540, 865], zoom: 0.10, note: 'pro line {i}',\n"
+                f"      draw(lt, d, t) {{\n"
+                f"        P.proBg(t, {{ mood: '{bg_mood}', embers: true, rays: true, lightning: {'true' if wrath else 'false'} }});\n"
+                f"        {hdr}\n"
+                f"        {char_draw}\n"
+                f"        {cta}\n"
+                f"      }} }}"
+            )
+        joined = ",\n".join(shot_blocks)
+        shots_js = f"""// Story-aware auto-generated sanatan-pro shots
+import {{ seg, eo }} from './core/lib.js';
+import {{ L }} from './core/timing.js';
+import * as P from './core/pro_kit.js';
+import * as G from './core/god_kit.js';
+
+function amp(t) {{
+  const e = window.ENV;
+  if (!e || !e.env || !e.env.length) return 0;
+  const idx = Math.min(e.env.length - 1, Math.max(0, Math.floor(t / e.dt)));
+  return e.env[idx];
+}}
+const mouthOf = (t) => (amp(t) > 0.22 ? 'o' : 'smile');
+const blinkAt = (t) => ((t % 3.5) > 3.35 ? 1 : 0);
+
+export function buildShots() {{
+  const cut = (i) => Math.max(0, L(i) - 0.08);
+  const cues = [{{ t: 0.08, type: 'sparkle', gain: 0.75, dur: 0.45 }}];
+  const shots = [
+{joined}
+  ];
+  return {{ shots, cues }};
+}}
+"""
+        (proj / "src/shots.js").write_text(shots_js, encoding="utf-8")
+        return
+
     if style == "god-video":
         shot_blocks = []
         for i, ln in enumerate(lines):
@@ -551,7 +623,7 @@ def generate_video(cfg: JobConfig, progress_cb=None) -> tuple[Path, dict]:
             progress_cb(msg)
         print(msg, flush=True)
 
-    style = cfg.style if cfg.style in ("god-video", "maya-tales", "story-cast", "movie-cast") else "god-video"
+    style = cfg.style if cfg.style in ("sanatan-pro", "god-video", "maya-tales", "story-cast", "movie-cast") else "sanatan-pro"
     style_ex = STYLES_DIR / style / "example"
     if not style_ex.exists():
         raise RuntimeError(f"Style template not found: {style_ex}")

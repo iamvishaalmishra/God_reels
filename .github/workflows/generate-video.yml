@@ -1,19 +1,23 @@
 name: Generate Sanatan Video
 
 on:
+  schedule:
+    # Daily 13:30 UTC = 7:00 PM IST (ready & uploaded before 7:30 PM IST peak)
+    - cron: "30 13 * * *"
   workflow_dispatch:
     inputs:
       topic:
-        description: "1. Reel/Short Topic (Hindi / English)"
+        description: "1. Reel/Short Topic (Hindi / English, or 'auto-trending')"
         required: true
-        default: "महादेव को भोलेनाथ क्यों कहा जाता है?"
+        default: "auto-trending"
         type: string
       style:
         description: "2. Style Preset"
         required: true
-        default: "god-video"
+        default: "sanatan-pro"
         type: choice
         options:
+          - sanatan-pro
           - god-video
           - maya-tales
           - story-cast
@@ -28,6 +32,15 @@ on:
         required: false
         default: ""
         type: string
+      youtube_privacy:
+        description: "5. YouTube Auto-Upload Privacy (if YouTube Secrets are set)"
+        required: true
+        default: "public"
+        type: choice
+        options:
+          - public
+          - unlisted
+          - private
 
 permissions:
   contents: write
@@ -56,7 +69,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-lohit-deva || sudo apt-get install -y ffmpeg fonts-noto-core || true
-          pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp gdown
+          pip install --upgrade edge-tts gTTS faster-whisper numpy scipy yt-dlp gdown google-api-python-client google-auth-oauthlib
 
       - name: Generate & Render Video
         env:
@@ -65,10 +78,19 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python bot/cli_run.py \
-            --topic "${{ inputs.topic }}" \
-            --style "${{ inputs.style }}" \
-            --audio-input "${{ inputs.audio_input }}" \
-            --script "${{ inputs.script }}"
+            --topic "${{ inputs.topic || 'auto-trending' }}" \
+            --style "${{ inputs.style || 'sanatan-pro' }}" \
+            --audio-input "${{ inputs.audio_input || '' }}" \
+            --script "${{ inputs.script || '' }}"
+
+      - name: Auto-Upload to YouTube (if Secrets Configured)
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: ${{ inputs.youtube_privacy || 'public' }}
+        run: |
+          python bot/upload_youtube.py
 
       - name: Upload Video & Thumbnail Artifacts
         uses: actions/upload-artifact@v4

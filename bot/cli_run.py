@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import datetime
+import json
 import os
 import subprocess
 import sys
@@ -11,11 +13,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pipeline import JobConfig, generate_video  # noqa: E402
 from telegram_bot import tg_call, tg_send_video  # noqa: E402
 
+DAILY_TRENDING_TOPICS = [
+    "महादेव ने कामदेव को अपनी तीसरी आँख से भस्म क्यों किया?",
+    "सुबह उठते ही बोलें ये 3 शक्तिशाली शिव मंत्र, जीवन बदल जाएगा!",
+    "हनुमान जी ने सूर्य देव को एक छलांग में क्यों निगल लिया?",
+    "महादेव को नीलकंठ क्यों कहा जाता है? समुद्र मंथन का रहस्य!",
+    "श्रीकृष्ण ने महाभारत में सुदर्शन चक्र क्यों नहीं चलाया?",
+    "रावण की मृत्यु के बाद उसकी सोने की लंका का क्या हुआ?",
+    "रात को सोने से पहले बस 1 बार बोलें ये महामंत्र, हर डर दूर होगा!",
+]
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--topic", default="महादेव को भोलेनाथ क्यों कहा जाता है?")
-    ap.add_argument("--style", default="god-video", choices=["god-video", "maya-tales", "story-cast", "movie-cast"])
+    ap.add_argument("--topic", default="auto-trending")
+    ap.add_argument("--style", default="sanatan-pro", choices=["sanatan-pro", "god-video", "maya-tales", "story-cast", "movie-cast"])
     ap.add_argument("--audio-input", default="")
     ap.add_argument("--script", default="")
     ap.add_argument("--music", default="bed", choices=["bed", "tension", "none"])
@@ -24,6 +36,9 @@ def main() -> None:
     audio_in = args.audio_input.strip()
     script_in = args.script.strip()
     topic_in = args.topic.strip()
+    if topic_in.lower() == "auto-trending" or not topic_in:
+        idx = datetime.datetime.utcnow().timetuple().tm_yday % len(DAILY_TRENDING_TOPICS)
+        topic_in = DAILY_TRENDING_TOPICS[idx]
 
     voice_mode = "edge-tts"
     audio_path = ""
@@ -65,6 +80,7 @@ def main() -> None:
     out_dir.mkdir(exist_ok=True)
     final_copy = out_dir / mp4.name
     final_copy.write_bytes(mp4.read_bytes())
+    (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
     thumb = out_dir / f"{mp4.stem}_thumb.jpg"
     subprocess.run(
