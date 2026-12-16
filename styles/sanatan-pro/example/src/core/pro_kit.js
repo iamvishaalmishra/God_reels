@@ -48,6 +48,13 @@ export const CAST = {
     tilak: 'vaishnava', neck: 'vaijayanti', outfit: 'pitambar',
     aura: 'rgba(255, 220, 100, 0.40)',
   },
+  shani: {
+    id: 'shani', skin: '#3D4866', skinShade: '#232A3E',
+    hair: 'crown', hairCol: '#0E111A',
+    tilak: 'tripundra', eyeCol: '#64DFDF',
+    neck: 'gold_collar', outfit: 'armor',
+    bodyCol: '#1C2233', aura: 'rgba(100, 160, 255, 0.42)',
+  },
 };
 
 // Cinematic layered backgrounds with embers/snow/rays
@@ -154,6 +161,14 @@ export function proBg(t, { mood = 'kailash', embers = true, rays = false, lightn
     ctx.fillStyle = '#0A1C15';
     ctx.fillRect(-300, 1270, W + 600, 700);
   }
+
+  // Subtle ground mist for cinematic depth
+  const mist = ctx.createLinearGradient(0, 1080, 0, 1460);
+  mist.addColorStop(0, 'rgba(255,255,255,0)');
+  mist.addColorStop(0.5, 'rgba(200,220,255,0.08)');
+  mist.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(-300, 1080, W + 600, 420);
 
   // Floating glowing embers / snow motes
   if (embers) {
@@ -262,13 +277,15 @@ export function character(spec = {}, pose = {}) {
   ctx.scale(s * dir, s);
   ctx.rotate(lean);
 
-  // Subtle divine aura
+  // Ground shadow + subtle divine aura
+  ell(0, 4, 62, 16, 'rgba(0,0,0,0.38)');
   if (aura) {
-    const g = ctx.createRadialGradient(0, -290, 25, 0, -290, 220);
+    const g = ctx.createRadialGradient(0, -290, 25, 0, -290, 240);
     g.addColorStop(0, aura);
+    g.addColorStop(0.55, aura.replace(/[\d.]+\)$/, '0.14)'));
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, -290, 220, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -290, 240, 0, TAU); ctx.fill();
   }
 
   // Hanuman curved tail
