@@ -2,7 +2,7 @@
 import { ctx, clamp, lerp, seg, eob } from './lib.js';
 import { T, lineWords } from './timing.js';
 
-export const CAP = { y: 1485, size: 54, maxW: 920 };
+export const CAP = { y: 1415, size: 62, maxW: 940 };
 let caps = [];
 
 function autoChunks(text) {
@@ -83,7 +83,7 @@ export function drawCaption(t) {
     const y = y0 + li * lh;
     ln.forEach((w) => {
       const active = t >= w.s && t <= w.e;
-      ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(8, 6, 14, 0.88)';
+      ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(6, 4, 12, 0.94)';
       ctx.strokeText(w.txt, x, y);
       ctx.fillStyle = (w.hi || active) ? '#FFD43B' : '#FFFFFF';
       ctx.fillText(w.txt, x, y);

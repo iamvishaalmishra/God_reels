@@ -125,6 +125,17 @@ export function chapterTitle(title = 'महागाथा', sub = 'अध्�
   ctx.restore();
 }
 
+export function hookBadge(text, bg = '#C92A2A', y = 215) {
+  ctx.save(); ctx.translate(540, y); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '900 44px "Nirmala UI", sans-serif';
+  const w = Math.min(920, ctx.measureText(text).width + 76);
+  ctx.fillStyle = bg; ctx.strokeStyle = '#FFD43B'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.roundRect(-w / 2, -40, w, 80, 40); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, 0, 2);
+  ctx.restore();
+}
+
 export function beatHeader(text, col = '#FFD43B', y = 165) {
   ctx.save(); ctx.translate(540, y); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '800 44px "Nirmala UI", sans-serif';

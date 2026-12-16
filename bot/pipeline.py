@@ -389,20 +389,21 @@ def _build_generic_shots_js(proj: Path, style: str, lines: list[dict]) -> None:
             at_expr = "0" if i == 0 else f"cut({i})"
             label = ln["text"][:28].replace("'", "")
             bg_mood = "battlefield" if wrath or mood == "wrath" else ("forest" if mood == "earth" else ("sunrise" if i == len(lines) - 1 else "kailash"))
-            hdr = "G.chapterTitle('महागाथा', 'अध्याय 01', '', 180);" if i == 0 else f"G.beatHeader('{label}', '#FFD43B');"
+            hdr = f"G.hookBadge('{label}', '#C92A2A', 215);" if i == 0 else f"G.beatHeader('{label}', '#FFD43B');"
             if len(chars) >= 2:
                 c1, p1 = pro_map.get(chars[0], ("shiva", "trishul"))
                 c2, p2 = pro_map.get(chars[1], ("hanuman", "gada"))
                 char_draw = (
-                    f"P.character(P.CAST.{c1}, {{ x: 300, y: 1290, s: 1.12, dir: 1, armL: [-25, 10], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});\n"
-                    f"        P.character(P.CAST.{c2}, {{ x: 780, y: 1290, s: 1.12, dir: -1, armL: [-25, 10], armR: [35, -15], holdR: '{p2}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
+                    f"P.character(P.CAST.{c1}, {{ x: 300, y: 1290, s: 1.14, dir: 1, armL: [-25, 10], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});\n"
+                    f"        P.character(P.CAST.{c2}, {{ x: 780, y: 1290, s: 1.14, dir: -1, armL: [-25, 10], armR: [35, -15], holdR: '{p2}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
                 )
                 if wrath:
                     char_draw += "\n        P.thirdEyeBeam(300, 885, 780, 980, eo(seg(lt, 0.1, 0.8)), t);"
             else:
                 c1, p1 = pro_map.get(chars[0], ("shiva", "trishul"))
                 te = "true" if wrath and c1 == "shiva" else "false"
-                char_draw = f"P.character(P.CAST.{c1}, {{ x: 540, y: 1295, s: 1.24, dir: 1, thirdEyeOpen: {te}, armL: [-28, 12], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
+                sc, cy = (1.46, 1380) if (i == 0 or wrath) else (1.26, 1295)
+                char_draw = f"P.character(P.CAST.{c1}, {{ x: 540, y: {cy}, s: {sc}, dir: 1, thirdEyeOpen: {te}, armL: [-28, 12], armR: [35, -15], holdR: '{p1}', mouth: mouthOf(t), blink: blinkAt(t), t }});"
             cta = "G.commentCta('हर हर महादेव 🙏', '', 560);" if i == len(lines) - 1 else ""
             shot_blocks.append(
                 f"    {{ id: 'S{i:02d}', at: {at_expr}, cam: [540, 865], zoom: 0.10, note: 'pro line {i}',\n"
