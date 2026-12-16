@@ -1,9 +1,6 @@
 name: Generate Sanatan Video
 
 on:
-  schedule:
-    # Daily 13:30 UTC = 7:00 PM IST (ready & uploaded before 7:30 PM IST peak)
-    - cron: "30 13 * * *"
   workflow_dispatch:
     inputs:
       topic:
