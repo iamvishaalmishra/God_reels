@@ -38,9 +38,22 @@ export const CAST = {
   },
   ram: {
     id: 'ram', skin: '#6CB4E8', skinShade: '#4283B8',
-    hair: 'crown', hairCol: '#141B29',
+    hair: 'crown', hairCol: '#141B29', shoulderBow: true,
     tilak: 'vaishnava', neck: 'vaijayanti', outfit: 'pitambar',
     aura: 'rgba(120, 210, 255, 0.40)',
+  },
+  lakshman: {
+    id: 'lakshman', skin: '#F4C5A3', skinShade: '#CA8E68',
+    hair: 'crown', hairCol: '#1D1821', shoulderBow: true,
+    tilak: 'vaishnava', neck: 'royal_necklace', outfit: 'pitambar',
+    aura: 'rgba(255, 220, 120, 0.36)',
+  },
+  ravan: {
+    id: 'ravan', skin: '#C48A69', skinShade: '#8F5B3E',
+    hair: 'crown', hairCol: '#140E14', fangs: true,
+    beard: true, beardCol: '#1B141A', mustache: true,
+    tilak: 'tripundra', neck: 'gold_collar', outfit: 'armor',
+    bodyCol: '#7B1E26', aura: 'rgba(255, 80, 80, 0.34)',
   },
   krishna: {
     id: 'krishna', skin: '#5FA8E6', skinShade: '#367AB8',
@@ -257,10 +270,10 @@ export function character(spec = {}, pose = {}) {
   const {
     skin = '#E8B89A', skinShade = '#C08A6B',
     hair = 'crown', hairCol = '#1D1821', crescent = false,
-    vanara = false, tail = false, beard = false, fangs = false,
+    vanara = false, tail = false, beard = false, beardCol = '#ECEFF4', mustache = false, fangs = false,
     tilak = 'none', thirdEye = false, eyeCol = '#2C221E',
     neck = 'none', outfit = 'pitambar', bodyCol = '#3A7CA5',
-    aura = null, peacock = false,
+    aura = null, peacock = false, shoulderBow = false,
   } = spec;
 
   const {
@@ -298,6 +311,29 @@ export function character(spec = {}, pose = {}) {
     ctx.stroke();
     ctx.strokeStyle = skinShade; ctx.lineWidth = 12;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // Shoulder Bow & Quiver (behind torso/head, resting cleanly over shoulder)
+  if (shoulderBow) {
+    ctx.save();
+    // Quiver with arrows behind right shoulder
+    ctx.translate(48, -265); ctx.rotate(0.42);
+    ctx.fillStyle = '#8B5A2B'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    rr(-14, -55, 28, 120, 8); ctx.fill(); ctx.stroke();
+    [-7, 0, 7].forEach((ax) => {
+      ctx.strokeStyle = '#FFD43B'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ax, -55); ctx.lineTo(ax, -82); ctx.stroke();
+    });
+    ctx.restore();
+    // Golden Bow slung over left shoulder
+    ctx.save();
+    ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-46, -225, 115, -2.35, -0.55); ctx.stroke();
+    ctx.strokeStyle = '#E6B83A'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(-46, -225, 115, -2.35, -0.55); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-127, -306); ctx.lineTo(52, -285); ctx.stroke();
     ctx.restore();
   }
 
@@ -522,14 +558,21 @@ export function character(spec = {}, pose = {}) {
   ctx.strokeStyle = 'rgba(22,17,24,0.45)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(0, -335); ctx.lineTo(-3, -315); ctx.lineTo(4, -313); ctx.stroke();
 
-  // Beard for Rishis
+  // Beard & Mustache (Rishis = white, Ravan = dark royal)
   if (beard) {
-    ctx.fillStyle = '#ECEFF4'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    ctx.fillStyle = beardCol; ctx.strokeStyle = INK; ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(-40, -312);
     ctx.bezierCurveTo(-45, -245, -16, -210, 0, -206);
     ctx.bezierCurveTo(16, -210, 45, -245, 40, -312);
     ctx.quadraticCurveTo(0, -296, -40, -312);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  if (mustache) {
+    ctx.fillStyle = beardCol; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -306); ctx.quadraticCurveTo(-18, -315, -32, -300); ctx.quadraticCurveTo(-16, -298, 0, -303);
+    ctx.quadraticCurveTo(16, -298, 32, -300); ctx.quadraticCurveTo(18, -315, 0, -306);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   }
 
